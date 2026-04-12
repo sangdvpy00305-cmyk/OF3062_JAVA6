@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài 2 - Quản lý sản phẩm</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 24px; }
+        input, select { padding: 8px; margin: 4px; }
+        button { padding: 8px 12px; margin: 4px; cursor: pointer; }
+        table { border-collapse: collapse; width: 100%; margin-top: 16px; }
+        th, td { border: 1px solid #ddd; padding: 8px; }
+        th { background: #f2f2f2; text-align: left; }
+        .error { color: #c62828; margin-top: 10px; }
+        .toolbar { margin-bottom: 8px; }
+    </style>
+</head>
+<body>
+<div id="app">
+    <h2>Bài 2 - Quản lý sản phẩm</h2>
+    <div class="toolbar">
+        <a href="/index.html">Về trang chính</a>
+    </div>
+    <div>
+        <input v-model.number="form.id" type="number" placeholder="Mã sản phẩm">
+        <input v-model="form.name" placeholder="Tên sản phẩm">
+        <input v-model.number="form.price" type="number" step="0.01" placeholder="Giá">
+        <input v-model="form.date" type="date">
+        <select v-model.number="form.categoryId">
+            <option :value="null">-- Chọn loại hàng --</option>
+            <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.id }} - {{ c.name }}</option>
+        </select>
+        <button @click="save">{{ editing ? "Cập nhật" : "Thêm mới" }}</button>
+        <button @click="reset">Làm mới</button>
+    </div>
+    <div class="error" v-if="errorMessage">{{ errorMessage }}</div>
+    <table>
+        <thead>
+        <tr>
+            <th>Mã</th>
+            <th>Tên</th>
+            <th>Giá</th>
+            <th>Ngày nhập</th>
+            <th>Mã loại</th>
+            <th>Tên loại</th>
+            <th>Hành động</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr v-for="item in products" :key="item.id">
+            <td>{{ item.id }}</td>
+            <td>{{ item.name }}</td>
+            <td>{{ item.price }}</td>
+            <td>{{ item.date }}</td>
+            <td>{{ item.categoryId }}</td>
+            <td>{{ categoryName(item.categoryId) }}</td>
+            <td>
+                <button @click="edit(item)">Sửa</button>
+                <button @click="remove(item.id)">Xóa</button>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+    const { createApp } = Vue;
+    createApp({
+        data() {
+            return {
+                products: [],
+                categories: [],
+                form: { id: null, name: "", price: null, date: "", categoryId: null },
+                editing: false,
+                errorMessage: ""
+            };
+        },
+        mounted() {
+            this.loadCategories();
+            this.loadProducts();
+        },
+        methods: {
+            async loadCategories() {
+                try {
+                    const response = await axios.get("/api/categories");
+                    this.categories = response.data;
+                    this.errorMessage = "";
+                } catch (error) {
+                    this.errorMessage = this.extractError(error);
+                }
+            },
+            async loadProducts() {
+                try {
+                    const response = await axios.get("/api/products");
+                    this.products = response.data;
+                    this.errorMessage = "";
+                } catch (error) {
+                    this.errorMessage = this.extractError(error);
+                }
+            },
+            categoryName(categoryId) {
+                const category = this.categories.find(c => c.id === categoryId);
+                return category ? category.name : "";
+            },
+            edit(item) {
+                this.form = { ...item };
+                this.editing = true;
+                this.errorMessage = "";
+            },
+            async save() {
+                try {
+                    if (this.editing) {
+                        await axios.put(`/api/products/${this.form.id}`, this.form);
+                    } else {
+                        await axios.post("/api/products", this.form);
+                    }
+                    await this.loadProducts();
+                    this.reset();
+                } catch (error) {
+                    this.errorMessage = this.extractError(error);
+                }
+            },
+            async remove(id) {
+                try {
+                    await axios.delete(`/api/products/${id}`);
+                    await this.loadProducts();
+                    this.reset();
+                } catch (error) {
+                    this.errorMessage = this.extractError(error);
+                }
+            },
+            reset() {
+                this.form = { id: null, name: "", price: null, date: "", categoryId: null };
+                this.editing = false;
+            },
+            extractError(error) {
+                return error?.response?.data?.message || "Có lỗi xảy ra";
+            }
+        }
+    }).mount("#app");
+</script>
+</body>
+</html>
