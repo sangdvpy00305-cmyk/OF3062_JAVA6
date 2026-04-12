@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Poly Axios Test</title>
+	<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body>
+	<h2>Kiểm thử JWT + Phân quyền</h2>
+	<button onclick="login()">Login (user@gmail.com)</button>
+	<button onclick="gotoUrl0()">GET /poly/url0</button>
+	<button onclick="gotoUrl1()">GET /poly/url1</button>
+	<button onclick="gotoUrl3()">GET /poly/url3</button>
+	<pre id="output"></pre>
+	<script>
+		let token;
+		function show(data) {
+			document.getElementById("output").textContent = typeof data === "string"
+				? data
+				: JSON.stringify(data, null, 2);
+		}
+		function login() {
+			var url = "http://localhost:8080/poly/login";
+			var data = { "username": "user@gmail.com", "password": "123" };
+			axios.post(url, data).then(resp => {
+				console.log("post() success", resp.data);
+				token = resp.data.token;
+				show(resp.data);
+			}).catch(error => {
+				console.log("post() error", error);
+				show(error.response ? error.response.data : error.message);
+			});
+		}
+		function gotoUrl0() {
+			var url = "http://localhost:8080/poly/url0";
+			axios.get(url).then(resp => {
+				console.log("get() success", resp.data);
+				show(resp.data);
+			}).catch(error => {
+				console.log("get() error", error);
+				show(error.response ? error.response.data : error.message);
+			});
+		}
+		function gotoUrl1() {
+			var url = "http://localhost:8080/poly/url1";
+			var config = { headers: { "Authorization": `Bearer ${token}` } };
+			axios.get(url, config).then(resp => {
+				console.log("get() success", resp.data);
+				show(resp.data);
+			}).catch(error => {
+				console.log("get() error", error);
+				show(error.response ? error.response.data : error.message);
+			});
+		}
+		function gotoUrl3() {
+			var url = "http://localhost:8080/poly/url3";
+			var config = { headers: { "Authorization": `Bearer ${token}` } };
+			axios.get(url, config).then(resp => {
+				console.log("get() success", resp.data);
+				show(resp.data);
+			}).catch(error => {
+				console.log("get() error", error);
+				show(error.response ? error.response.data : error.message);
+			});
+		}
+	</script>
+</body>
+</html>
